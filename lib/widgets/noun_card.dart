@@ -17,9 +17,10 @@ List<Color> nounAccent(NatiTheme t, NounEntry e) =>
 
 /// Portrait: headline + details in one card.
 class NounCard extends StatelessWidget {
-  const NounCard({super.key, required this.entry, required this.language, this.guess});
+  const NounCard({super.key, required this.entry, required this.language, this.onChooseLanguage, this.guess});
   final NounEntry entry;
-  final Language language;
+  final Language? language;
+  final VoidCallback? onChooseLanguage;
   final Gender? guess;
 
   @override
@@ -36,7 +37,7 @@ class NounCard extends StatelessWidget {
           const SizedBox(height: NatiSize.space5),
           Divider(height: 1, color: t.border),
           const SizedBox(height: NatiSize.space5),
-          NounDetails(entry: entry, language: language),
+          NounDetails(entry: entry, language: language, onChooseLanguage: onChooseLanguage),
         ],
       ),
     );
@@ -102,9 +103,11 @@ class NounHeadline extends StatelessWidget {
 
 /// Plural / English / Hebrew tiles + source line.
 class NounDetails extends StatelessWidget {
-  const NounDetails({super.key, required this.entry, required this.language});
+  const NounDetails({super.key, required this.entry, required this.language, this.onChooseLanguage});
   final NounEntry entry;
-  final Language language;
+  /// Null until the user picks one: the tile then offers to add a translation.
+  final Language? language;
+  final VoidCallback? onChooseLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -131,20 +134,9 @@ class NounDetails extends StatelessWidget {
               ),
               SizedBox(
                 width: w,
-                child: _Tile(
-                  label: language.native,
-                  rtl: language.rtl,
-                  machine: entry.machine[language.code],
-                  child: Directionality(
-                    textDirection: language.rtl ? TextDirection.rtl : TextDirection.ltr,
-                    child: _Values(
-                      values: entry.translationsFor(language.code),
-                      style: language.code == 'he' || language.code == 'yi'
-                          ? hebrewStyle(size: 21, color: t.text)
-                          : TextStyle(fontSize: 19, color: t.text, fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ),
+                child: language == null
+                    ? _AddTranslationTile(onTap: onChooseLanguage)
+                    : _translationTile(t, language!),
               ),
             ],
           );
@@ -160,6 +152,48 @@ class NounDetails extends StatelessWidget {
           style: TextStyle(fontSize: NatiSize.fontXs, color: t.textMuted),
         ),
       ],
+    );
+  }
+
+  Widget _translationTile(NatiTheme t, Language language) => _Tile(
+                  label: language.native,
+                  rtl: language.rtl,
+                  machine: entry.machine[language.code],
+                  child: Directionality(
+                    textDirection: language.rtl ? TextDirection.rtl : TextDirection.ltr,
+                    child: _Values(
+                      values: entry.translationsFor(language.code),
+                      style: language.code == 'he' || language.code == 'yi'
+                          ? hebrewStyle(size: 21, color: t.text)
+                          : TextStyle(fontSize: 19, color: t.text, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                );
+}
+
+/// Shown in place of the translation tile until the user picks a language.
+class _AddTranslationTile extends StatelessWidget {
+  const _AddTranslationTile({this.onTap});
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = NatiTheme.of(context);
+    return _Tile(
+      label: 'TRANSLATION',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('See this word in another language too.', style: TextStyle(fontSize: NatiSize.fontSm, color: t.textMuted, height: 1.4)),
+          const SizedBox(height: NatiSize.space3),
+          TextButton.icon(
+            onPressed: onTap,
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: NatiSize.space3), minimumSize: const Size(0, 40)),
+            icon: const Icon(Icons.translate_rounded, size: 18),
+            label: const Text('Show translations'),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -133,16 +133,23 @@ class NatiCombobox<T extends Object> extends StatefulWidget {
     this.label,
     this.hint,
     this.leading,
+    this.focusNode,
+    this.onCleared,
     this.maxMenuHeight = 280,
   });
 
   final List<T> items;
-  final T selected;
+  /// Null shows an empty field with the [hint].
+  final T? selected;
   final String Function(T) itemLabel;
   final ValueChanged<T> onSelected;
   final String? label;
   final String? hint;
   final Widget? leading;
+  /// Lets the parent open the menu (requestFocus).
+  final FocusNode? focusNode;
+  /// When set, a clear button appears while something is selected.
+  final VoidCallback? onCleared;
   final double maxMenuHeight;
 
   @override
@@ -150,8 +157,10 @@ class NatiCombobox<T extends Object> extends StatefulWidget {
 }
 
 class _NatiComboboxState<T extends Object> extends State<NatiCombobox<T>> {
-  late final TextEditingController _controller = TextEditingController(text: widget.itemLabel(widget.selected));
-  final _focus = FocusNode();
+  late final TextEditingController _controller = TextEditingController(text: _selectedLabel);
+  late final FocusNode _focus = widget.focusNode ?? FocusNode();
+
+  String get _selectedLabel => widget.selected == null ? '' : widget.itemLabel(widget.selected as T);
 
   @override
   void initState() {
@@ -161,7 +170,7 @@ class _NatiComboboxState<T extends Object> extends State<NatiCombobox<T>> {
         // select everything so typing replaces the current value and filters
         _controller.selection = TextSelection(baseOffset: 0, extentOffset: _controller.text.length);
       } else {
-        _controller.text = widget.itemLabel(widget.selected); // abandoned search -> restore
+        _controller.text = _selectedLabel; // abandoned search -> restore
       }
     });
   }
@@ -170,14 +179,14 @@ class _NatiComboboxState<T extends Object> extends State<NatiCombobox<T>> {
   void didUpdateWidget(NatiCombobox<T> old) {
     super.didUpdateWidget(old);
     if (old.selected != widget.selected && !_focus.hasFocus) {
-      _controller.text = widget.itemLabel(widget.selected);
+      _controller.text = _selectedLabel;
     }
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    _focus.dispose();
+    if (widget.focusNode == null) _focus.dispose();
     super.dispose();
   }
 
@@ -191,7 +200,7 @@ class _NatiComboboxState<T extends Object> extends State<NatiCombobox<T>> {
         displayStringForOption: widget.itemLabel,
         optionsBuilder: (value) {
           final q = value.text.trim().toLowerCase();
-          if (q.isEmpty || value.text == widget.itemLabel(widget.selected)) return widget.items;
+          if (q.isEmpty || value.text == _selectedLabel) return widget.items;
           return widget.items.where((i) => widget.itemLabel(i).toLowerCase().contains(q));
         },
         onSelected: (item) {
@@ -205,10 +214,19 @@ class _NatiComboboxState<T extends Object> extends State<NatiCombobox<T>> {
           hint: widget.hint,
           leading: widget.leading,
           onSubmitted: (_) => onSubmitted(),
-          trailing: Padding(
-            padding: const EdgeInsets.only(right: NatiSize.space3),
-            child: Icon(Icons.expand_more_rounded, size: 20, color: t.textMuted),
-          ),
+          trailing: widget.selected != null && widget.onCleared != null
+              ? IconButton(
+                  tooltip: 'Clear',
+                  onPressed: () {
+                    _controller.clear();
+                    widget.onCleared!();
+                  },
+                  icon: Icon(Icons.close_rounded, size: 18, color: t.textMuted),
+                )
+              : Padding(
+                  padding: const EdgeInsets.only(right: NatiSize.space3),
+                  child: Icon(Icons.expand_more_rounded, size: 20, color: t.textMuted),
+                ),
         ),
         optionsViewBuilder: (context, onSelected, options) {
           final list = options.toList();

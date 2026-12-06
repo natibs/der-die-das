@@ -63,7 +63,14 @@ class _HomeScreenState extends State<HomeScreen> {
   List<String> _suggestions = const [];
   late List<String> _recent = widget.prefs.getStringList(_recentKey) ?? const [];
   DayPhase? _previewPhase;
-  late Language _language = languageFor(widget.prefs.getString(_languageKey) ?? defaultLanguageCode);
+  /// Null until the user picks a translation language; then remembered across launches.
+  late Language? _language = _savedLanguage();
+  final _languageFocus = FocusNode();
+
+  Language? _savedLanguage() {
+    final code = widget.prefs.getString(_languageKey);
+    return code == null ? null : languageFor(code);
+  }
   Timer? _debounce;
   String? _lastQueryKey;
   static const _debounceTime = Duration(milliseconds: 300);
@@ -111,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _connectivity?.cancel();
     _controller.dispose();
     _focus.dispose();
+    _languageFocus.dispose();
     super.dispose();
   }
 
@@ -143,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     final q = parseQuery(_controller.text);
     if (q == null) return;
-    final key = '${_language.code}|${q.typedArticle?.article ?? ''}|${foldGerman(q.word)}';
+    final key = '${_language?.code ?? ''}|${q.typedArticle?.article ?? ''}|${foldGerman(q.word)}';
     if (key == _lastQueryKey && _view is! _Offline) return; // nothing new
     _lastQueryKey = key;
     final seq = ++_seq;
@@ -158,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _loading = true);
     _View next;
     try {
-      final entry = await widget.repository.lookup(q.word, language: _language.code);
+      final entry = await widget.repository.lookup(q.word, language: _language?.code);
       next = entry == null ? _NotFound(q.word) : _Found(entry, q.typedArticle);
       if (entry != null) _remember(entry.word);
     } on LookupOfflineException {
@@ -175,9 +183,18 @@ class _HomeScreenState extends State<HomeScreen> {
     _syncOfflinePolling();
   }
 
+  /// Opens the language picker (from the card's "add a translation" empty state).
+  void _chooseLanguage() => _languageFocus.requestFocus();
+
+  /// Back to no translation; forgotten for next launch too.
+  void _clearLanguage() {
+    setState(() => _language = null);
+    widget.prefs.remove(_languageKey);
+  }
+
   /// Remembered across launches; re-fetches the current word's translation.
   void _setLanguage(String code) {
-    if (code == _language.code) return;
+    if (code == _language?.code) return;
     setState(() => _language = languageFor(code));
     widget.prefs.setString(_languageKey, code);
     if (_view is _Found) {
@@ -345,7 +362,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: EdgeInsets.fromLTRB(0, pad.top, pad.right, pad.bottom),
                 child: _switcher(view is _Found && !_slow
-                    ? NatiCard(padding: const EdgeInsets.all(NatiSize.space5), child: NounDetails(entry: view.entry, language: _language))
+                    ? NatiCard(padding: const EdgeInsets.all(NatiSize.space5), child: NounDetails(entry: view.entry, language: _language, onChooseLanguage: _chooseLanguage))
                     : _body(t)),
               ),
             ),
@@ -421,9 +438,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// nati combobox: same look as the noun input, type to filter ("fr" -> French).
   Widget _languagePicker(NatiTheme t) => NatiCombobox<Language>(
         label: 'Translate to',
-        hint: 'Type to search languages',
+        hint: 'Choose a language (optional)',
         items: languages,
         selected: _language,
+        focusNode: _languageFocus,
+        onCleared: _clearLanguage,
         itemLabel: (l) => l.label,
         leading: Icon(Icons.translate_rounded, size: 18, color: t.textMuted),
         onSelected: (l) => _setLanguage(l.code),
@@ -432,7 +451,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _body(NatiTheme t) {
     if (_slow) return _SlowLoader(word: _pendingWord);
     return switch (_view) {
-      _Found(:final entry, :final guess) => NounCard(entry: entry, guess: guess, language: _language),
+      _Found(:final entry, :final guess) => NounCard(entry: entry, guess: guess, language: _language, onChooseLanguage: _chooseLanguage),
       _NotFound(:final word) => _Message(
           icon: Icons.search_off_rounded,
           title: 'No German noun "$word" found',

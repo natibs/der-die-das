@@ -10,8 +10,6 @@ class Language {
   String get label => name == native ? name : '$name · $native';
 }
 
-const defaultLanguageCode = 'he';
-
 const languages = <Language>[
   Language('he', 'Hebrew', 'עברית', rtl: true),
   Language('af', 'Afrikaans', 'Afrikaans'),

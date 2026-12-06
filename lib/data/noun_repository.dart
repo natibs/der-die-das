@@ -24,7 +24,8 @@ class NounRepository {
 
   /// Returns null when the word isn't a German noun. Throws [LookupOfflineException]
   /// only when the word isn't stored offline and the network is unreachable.
-  Future<NounEntry?> lookup(String word, {String language = 'he'}) async {
+  /// [language] is the chosen translation language, or null when the user hasn't picked one.
+  Future<NounEntry?> lookup(String word, {String? language}) async {
     final exact = saved.lookup(word) ?? local.lookup(word);
     // Typed a plural ("Äpfel")? Use its singular, marked so the card says so.
     final viaPlural = exact == null ? (saved.lookupPlural(word) ?? local.lookupPlural(word)) : null;
@@ -39,7 +40,7 @@ class NounRepository {
       changed = true;
     } else {
       entry = stored;
-      if (!entry.complete && !entry.translations.containsKey(language)) {
+      if (language != null && !entry.complete && !entry.translations.containsKey(language)) {
         // A1 entries only carry Hebrew: borrow the rest from Wiktionary.
         try {
           final extra = await _wiktionary(entry.word); // the singular, even if a plural was typed
@@ -57,7 +58,7 @@ class NounRepository {
     // (a recorded empty list means "already tried, nothing found").
     final wanted = <String>{
       if (entry.english.isEmpty && !entry.translations.containsKey('en')) 'en',
-      if (!entry.translations.containsKey(language)) language,
+      if (language != null && !entry.translations.containsKey(language)) language,
     };
     for (final code in wanted) {
       try {
