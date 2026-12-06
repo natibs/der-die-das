@@ -69,7 +69,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Language? _savedLanguage() {
     final code = widget.prefs.getString(_languageKey);
-    return code == null ? null : languageFor(code);
+    // An unknown saved code (e.g. a language later removed) means no language, not the list's first one.
+    return languages.where((l) => l.code == code).firstOrNull;
   }
   Timer? _debounce;
   String? _lastQueryKey;

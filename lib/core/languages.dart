@@ -11,7 +11,6 @@ class Language {
 }
 
 const languages = <Language>[
-  Language('he', 'Hebrew', 'עברית', rtl: true),
   Language('af', 'Afrikaans', 'Afrikaans'),
   Language('sq', 'Albanian', 'Shqip'),
   Language('ar', 'Arabic', 'العربية', rtl: true),
@@ -34,6 +33,7 @@ const languages = <Language>[
   Language('gl', 'Galician', 'Galego'),
   Language('ka', 'Georgian', 'ქართული'),
   Language('el', 'Greek', 'Ελληνικά'),
+  Language('he', 'Hebrew', 'עברית', rtl: true),
   Language('hi', 'Hindi', 'हिन्दी'),
   Language('hu', 'Hungarian', 'Magyar'),
   Language('is', 'Icelandic', 'Íslenska'),
