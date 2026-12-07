@@ -103,7 +103,7 @@ class _ThemeToggle extends StatelessWidget {
   }
 }
 
-/// Line-art badge in the style of the A1 logo, with three article dots.
+/// The app icon (liquid "D" with er / as / ie), shown in the header.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 34});
   final double size;
@@ -111,30 +111,15 @@ class AppLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = NatiTheme.of(context);
-    return CustomPaint(size: Size.square(size), painter: _LogoPainter(t.text, [t.der, t.die, t.das]));
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.24),
+        border: Border.all(color: t.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset('assets/logo.png', width: size, height: size, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+    );
   }
-}
-
-class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.stroke, this.dots);
-  final Color stroke;
-  final List<Color> dots;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 200;
-    final p = Paint()
-      ..color = stroke
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 9 * s
-      ..strokeCap = StrokeCap.round;
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(18 * s, 18 * s, 164 * s, 164 * s), Radius.circular(30 * s)), p);
-    for (var i = 0; i < 3; i++) {
-      canvas.drawCircle(Offset((60 + i * 40) * s, 78 * s), 15 * s, Paint()..color = dots[i]);
-    }
-    canvas.drawLine(Offset(52 * s, 130 * s), Offset(148 * s, 130 * s), p);
-  }
-
-  @override
-  bool shouldRepaint(_LogoPainter old) => old.stroke != stroke || old.dots != dots;
 }
