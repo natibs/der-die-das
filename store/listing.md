@@ -69,3 +69,11 @@ https://github.com/natibs/der-die-das/blob/main/PRIVACY.md
 
 - Age groups: 13 and over (picking under-13 adds the Families policy requirements)
 - Ads: **No**
+
+## Pricing
+
+- Paid app, **USD 1.00** one-time (Play converts it to local prices). No ads, no in-app purchases.
+- Must be set **before the first rollout on any track**: Play never lets a free app become paid.
+- Needs a payments (merchant) profile: Play Console → Settings → Payments profile, then Monetize → App pricing.
+- Testers: internal testers install for free. Closed and open testers must buy the app (USD 1).
+- Data safety stays "No data collected": Google Play handles the purchase, the app sees no payment data.
