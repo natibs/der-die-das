@@ -103,23 +103,13 @@ class _ThemeToggle extends StatelessWidget {
   }
 }
 
-/// The app icon (liquid "D" with er / as / ie), shown in the header.
+/// The app icon's "D" (er / as / ie), transparent, shown in the header.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 34});
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final t = NatiTheme.of(context);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.24),
-        border: Border.all(color: t.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Image.asset('assets/logo.png', width: size, height: size, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-    );
+    return Image.asset('assets/logo.png', width: size, height: size, filterQuality: FilterQuality.medium);
   }
 }
