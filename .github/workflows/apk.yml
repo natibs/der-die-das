@@ -8,6 +8,13 @@ name: Build APK
 # Play Store signing: add these repository secrets (Settings > Secrets and
 # variables > Actions). tool/make-upload-key.ps1 creates the key and prints them.
 #   UPLOAD_KEYSTORE_BASE64, UPLOAD_KEYSTORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD
+#
+# Google Play upload: add the secret PLAY_SERVICE_ACCOUNT_JSON (the service
+# account's JSON key; the account must be invited in Play Console with release
+# permissions). Then every .aab is uploaded to Play by itself.
+# Repository variables (optional): PLAY_TRACK (default internal) and
+# PLAY_RELEASE_STATUS (default draft; Play only accepts draft until the app has
+# been published once, set it to completed after that).
 on:
   push:
     branches: [main]
@@ -25,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HAS_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -75,6 +83,17 @@ jobs:
         with:
           name: der-die-das
           path: dist/
+
+      - name: Upload to Google Play
+        if: env.HAS_KEY == 'true' && env.HAS_PLAY == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.nati.bs.derdiedas
+          releaseFiles: dist/der-die-das.aab
+          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          releaseName: Build ${{ github.run_number }}
 
       - name: Publish as the latest release
         env:
